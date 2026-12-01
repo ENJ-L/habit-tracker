@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -10,9 +10,12 @@ import {
   Sparkles,
   Download,
   Upload,
-  RotateCcw
+  RotateCcw,
+  RefreshCw,
+  ArrowDown
 } from 'lucide-react'
 import type { Habit, HabitLog } from './types'
+import { APP_VERSION } from './version'
 import {
   loadHabits,
   saveHabits,
@@ -32,6 +35,72 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'today' | 'reports' | 'manage'>('today')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null)
+  const [availableVersion, setAvailableVersion] = useState<string | null>(null)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [pullDistance, setPullDistance] = useState(0)
+  const touchStartY = useRef<number | null>(null)
+
+  const checkForUpdates = useCallback(async () => {
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, {
+        cache: 'no-store',
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      if (data?.version && data.version !== APP_VERSION) {
+        setAvailableVersion(data.version)
+      } else {
+        setAvailableVersion(null)
+      }
+    } catch {
+      // Ignore offline/network errors
+    }
+  }, [])
+
+  useEffect(() => {
+    checkForUpdates()
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkForUpdates()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [checkForUpdates])
+
+  const handleRefresh = useCallback(async () => {
+    if (isRefreshing) return
+    setIsRefreshing(true)
+    const minSpin = new Promise((resolve) => setTimeout(resolve, 450))
+    setHabits(loadHabits())
+    setLogs(loadLogs())
+    await Promise.all([checkForUpdates(), minSpin])
+    setIsRefreshing(false)
+  }, [isRefreshing, checkForUpdates])
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (window.scrollY <= 0 && !isModalOpen && !isRefreshing) {
+      touchStartY.current = e.touches[0].clientY
+    }
+  }
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (touchStartY.current === null || isModalOpen || isRefreshing) return
+    const delta = e.touches[0].clientY - touchStartY.current
+    if (delta > 0 && window.scrollY <= 0) {
+      setPullDistance(Math.min(delta * 0.45, 84))
+    } else {
+      setPullDistance(0)
+    }
+  }
+
+  const handleTouchEnd = () => {
+    if (pullDistance >= 56) {
+      handleRefresh()
+    }
+    setPullDistance(0)
+    touchStartY.current = null
+  }
 
   // Persist habits
   useEffect(() => {
@@ -140,7 +209,12 @@ export default function App() {
   })
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pb-16">
+    <div
+      className="min-h-screen bg-slate-50 text-slate-800 pb-16"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+    >
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-100">
         <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
@@ -150,7 +224,7 @@ export default function App() {
             </div>
             <div>
               <h1 className="font-bold text-slate-900 text-base leading-tight">HabitFlow</h1>
-              <p className="text-[11px] text-slate-400 font-medium">Daily Habit Tracker</p>
+              <p className="text-[11px] text-slate-400 font-medium">Daily Habit Tracker • v{APP_VERSION}</p>
             </div>
           </div>
 
@@ -194,6 +268,13 @@ export default function App() {
           {/* Quick Actions */}
           <div className="flex items-center gap-1">
             <button
+              onClick={handleRefresh}
+              title="Refresh & Check for Updates"
+              className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-blue-600' : ''}`} />
+            </button>
+            <button
               onClick={handleExportData}
               title="Backup Data (Export JSON)"
               className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition"
@@ -211,8 +292,45 @@ export default function App() {
         </div>
       </header>
 
+      {/* Pull-to-Refresh Indicator */}
+      {(pullDistance > 0 || isRefreshing) && (
+        <div
+          className="flex items-center justify-center gap-2 text-xs font-medium text-slate-500 overflow-hidden transition-all duration-150"
+          style={{ height: isRefreshing ? 40 : pullDistance }}
+        >
+          {isRefreshing ? (
+            <>
+              <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
+              <span className="text-blue-600">Refreshing...</span>
+            </>
+          ) : (
+            <>
+              <ArrowDown
+                className={`w-4 h-4 transition-transform ${pullDistance >= 56 ? 'rotate-180 text-blue-600' : ''}`}
+              />
+              <span>{pullDistance >= 56 ? 'Release to refresh' : 'Pull down to refresh'}</span>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Main Content Area */}
       <main className="max-w-4xl mx-auto px-4 pt-6">
+        {/* Update Available Banner */}
+        {availableVersion && (
+          <div className="mb-4 bg-blue-600 text-white rounded-2xl px-4 py-3 shadow-md flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+              <Sparkles className="w-4 h-4 flex-shrink-0" />
+              <span>Version {availableVersion} (Update Available)</span>
+            </div>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-3 py-1.5 bg-white text-blue-600 rounded-xl text-xs font-bold hover:bg-blue-50 active:scale-95 transition flex-shrink-0"
+            >
+              Update Now
+            </button>
+          </div>
+        )}
         {activeTab === 'today' && (
           <div className="space-y-6">
             {/* Date Selector & Day Completion Summary */}
@@ -333,6 +451,7 @@ export default function App() {
 
       {/* Add / Edit Habit Modal */}
       <AddHabitModal
+        key={editingHabit?.id || (isModalOpen ? 'new' : 'closed')}
         isOpen={isModalOpen}
         onClose={() => {
           setIsModalOpen(false)

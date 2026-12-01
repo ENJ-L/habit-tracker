@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { X } from 'lucide-react'
 import type { Habit } from '../types'
 import { AVAILABLE_ICONS, HabitIcon } from './HabitIcon'
@@ -38,6 +38,19 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
   const [color, setColor] = useState(editingHabit?.color || PRESET_COLORS[0])
   const [icon, setIcon] = useState(editingHabit?.icon || 'Sparkles')
   const [category, setCategory] = useState(editingHabit?.category || 'General')
+
+  useEffect(() => {
+    if (!isOpen) return
+    setName(editingHabit?.name || '')
+    setUnit(editingHabit?.unit || 'times')
+    setTarget(editingHabit?.target ? String(editingHabit.target) : '1')
+    setQuickAmountsStr(
+      editingHabit?.quickAmounts ? editingHabit.quickAmounts.join(', ') : '1, 2, 5'
+    )
+    setColor(editingHabit?.color || PRESET_COLORS[0])
+    setIcon(editingHabit?.icon || 'Sparkles')
+    setCategory(editingHabit?.category || 'General')
+  }, [editingHabit, isOpen])
 
   if (!isOpen) return null
 
