@@ -37,16 +37,16 @@ export const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({
             key={habit.id}
             className="bg-white rounded-2xl p-4 border border-slate-100 shadow-xs flex items-center justify-between gap-4"
           >
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center gap-3.5 min-w-0">
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0"
                 style={{ backgroundColor: habit.color }}
               >
                 <HabitIcon name={habit.icon} className="w-5 h-5" />
               </div>
-              <div>
-                <h3 className="font-semibold text-slate-800 text-sm">{habit.name}</h3>
-                <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-slate-800 text-sm truncate">{habit.name}</h3>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 mt-0.5">
                   <span className="flex items-center gap-1 font-medium text-slate-700">
                     <Target className="w-3 h-3 text-slate-400" /> Goal: {habit.target} {habit.unit}
                   </span>
@@ -58,7 +58,7 @@ export const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-shrink-0">
               <button
                 onClick={() => onEditHabit(habit)}
                 className="p-2 text-slate-400 hover:text-blue-600 hover:bg-slate-50 rounded-xl transition"

@@ -210,63 +210,65 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen bg-slate-50 text-slate-800 pb-16"
+      className="min-h-screen bg-slate-50 text-slate-800 pb-16 overflow-x-clip"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-100">
-        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center shadow-sm">
+        <div className="max-w-4xl mx-auto px-3 sm:px-4 py-2.5 sm:py-0 sm:h-16 flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-2.5 gap-x-2">
+          <div className="flex items-center gap-2.5 order-1 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center shadow-sm flex-shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="font-bold text-slate-900 text-base leading-tight">HabitFlow</h1>
-              <p className="text-[11px] text-slate-400 font-medium">Daily Habit Tracker • v{APP_VERSION}</p>
+            <div className="min-w-0">
+              <h1 className="font-bold text-slate-900 text-base leading-tight truncate">HabitFlow</h1>
+              <p className="text-[11px] text-slate-400 font-medium truncate">
+                <span className="hidden sm:inline">Daily Habit Tracker • </span>v{APP_VERSION}
+              </p>
             </div>
           </div>
 
           {/* Tab Buttons */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <div className="order-3 sm:order-2 w-full sm:w-auto grid grid-cols-3 sm:flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
             <button
               onClick={() => setActiveTab('today')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
                 activeTab === 'today'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-500 hover:text-slate-700'
               }`}
             >
-              <CheckCircle className="w-3.5 h-3.5" />
+              <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" />
               <span>Today</span>
             </button>
             <button
               onClick={() => setActiveTab('reports')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
                 activeTab === 'reports'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-500 hover:text-slate-700'
               }`}
             >
-              <BarChart3 className="w-3.5 h-3.5" />
+              <BarChart3 className="w-3.5 h-3.5 flex-shrink-0" />
               <span>Reports</span>
             </button>
             <button
               onClick={() => setActiveTab('manage')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
                 activeTab === 'manage'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-500 hover:text-slate-700'
               }`}
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Settings className="w-3.5 h-3.5 flex-shrink-0" />
               <span>Habits</span>
             </button>
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 order-2 sm:order-3 flex-shrink-0">
             <button
               onClick={handleRefresh}
               title="Refresh & Check for Updates"
@@ -335,7 +337,7 @@ export default function App() {
           <div className="space-y-6">
             {/* Date Selector & Day Completion Summary */}
             <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => shiftDate(-1)}
                   className="p-2 text-slate-500 hover:bg-slate-100 rounded-xl transition"
