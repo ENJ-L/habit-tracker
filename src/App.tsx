@@ -12,7 +12,8 @@ import {
   Upload,
   RotateCcw,
   RefreshCw,
-  ArrowDown
+  ArrowDown,
+  Bell
 } from 'lucide-react'
 import type { Habit, HabitLog } from './types'
 import { APP_VERSION } from './version'
@@ -25,6 +26,7 @@ import {
 } from './utils/storage'
 import { HabitCard } from './components/HabitCard'
 import { AddHabitModal } from './components/AddHabitModal'
+import { ReminderModal } from './components/ReminderModal'
 import { ReportsView } from './components/ReportsView'
 import { ManageHabitsView } from './components/ManageHabitsView'
 
@@ -34,6 +36,7 @@ export default function App() {
   const [selectedDate, setSelectedDate] = useState<string>(getTodayDateString())
   const [activeTab, setActiveTab] = useState<'today' | 'reports' | 'manage'>('today')
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isReminderModalOpen, setIsReminderModalOpen] = useState(false)
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null)
   const [availableVersion, setAvailableVersion] = useState<string | null>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -79,13 +82,13 @@ export default function App() {
   }, [isRefreshing, checkForUpdates])
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (window.scrollY <= 0 && !isModalOpen && !isRefreshing) {
+    if (window.scrollY <= 0 && !isModalOpen && !isReminderModalOpen && !isRefreshing) {
       touchStartY.current = e.touches[0].clientY
     }
   }
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (touchStartY.current === null || isModalOpen || isRefreshing) return
+    if (touchStartY.current === null || isModalOpen || isReminderModalOpen || isRefreshing) return
     const delta = e.touches[0].clientY - touchStartY.current
     if (delta > 0 && window.scrollY <= 0) {
       setPullDistance(Math.min(delta * 0.45, 84))
@@ -268,7 +271,14 @@ export default function App() {
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-1 order-2 sm:order-3 flex-shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-1 order-2 sm:order-3 flex-shrink-0">
+            <button
+              onClick={() => setIsReminderModalOpen(true)}
+              title="Daily Reminder"
+              className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition"
+            >
+              <Bell className="w-4 h-4" />
+            </button>
             <button
               onClick={handleRefresh}
               title="Refresh & Check for Updates"
@@ -461,6 +471,13 @@ export default function App() {
         }}
         onSaveHabit={handleSaveHabit}
         editingHabit={editingHabit}
+      />
+
+      {/* Daily Reminder Modal */}
+      <ReminderModal
+        isOpen={isReminderModalOpen}
+        onClose={() => setIsReminderModalOpen(false)}
+        habits={habits}
       />
     </div>
   )
